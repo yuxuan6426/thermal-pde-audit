@@ -1,0 +1,15 @@
+# thermal-pde-audit
+
+> Start with a 10 mm rod held at zero temperature rise at each end. Compute the temperature profile and its error locally, then check a saved circuit simulation against the same input.
+
+- [Repository](https://github.com/yuxuan6426/thermal-pde-audit)
+- [中英文任务指南](https://yuxuan6426.github.io/thermal-pde-audit/)
+- [English guide](https://yuxuan6426.github.io/thermal-pde-audit/?lang=en)
+- [Instructions](https://raw.githubusercontent.com/yuxuan6426/thermal-pde-audit/main/AGENTS.md)
+- [Task metadata](https://yuxuan6426.github.io/thermal-pde-audit/agent.json)
+- [Extended context](https://yuxuan6426.github.io/thermal-pde-audit/llms-full.txt)
+
+一根 10 毫米长的热棒，两端保持零温升。先在普通电脑上算出温度曲线和误差，再把同一组输入交给量子线路模拟器，核对差异来自哪里。
+
+Python 3.10+ · python scripts/reuse.py list · python scripts/reuse.py show baseline
+区分本次 CPU 计算与归档设备数据。未经授权不启动远程作业。 Distinguish local CPU output from archived device data. Do not start remote jobs without approval.

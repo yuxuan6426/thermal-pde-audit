@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>热鉴 · 用一根热棒校验仿真</title>
+<meta name="description" content="一根 10 毫米长的热棒，两端保持零温升。先在普通电脑上算出温度曲线和误差，再把同一组输入交给量子线路模拟器，核对差异来自哪里。">
+<link rel="stylesheet" href="styles.css">
+<script src="course.js" defer></script>
+<script src="entries.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#story"><span lang="zh-CN" class="zh">跳到正文</span><span lang="en" class="en">Skip to content</span></a>
+<header class="mast"><nav class="shell">
+<a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M2 28Q17 -19 32 28" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1.8"/><path d="M2 28Q17 0 32 28" stroke="var(--accent)" stroke-width="2.8"/><path d="M2 31h30" stroke="currentColor" stroke-width="1.7"/></svg><span>热鉴 · Thermal</span></a>
+<div class="links"><a href="#rod"><span lang="zh-CN" class="zh">调整网格</span><span lang="en" class="en">Grid</span></a><a href="#trace"><span lang="zh-CN" class="zh">设备对照</span><span lang="en" class="en">Devices</span></a><a href="#usecase"><span lang="zh-CN" class="zh">本地复算</span><span lang="en" class="en">Reproduce</span></a><a href="#find"><span lang="zh-CN" class="zh">查源码</span><span lang="en" class="en">Source</span></a></div>
+<div class="switches"><a href="https://github.com/yuxuan6426/thermal-pde-audit" aria-label="GitHub">GitHub ↗</a>
+<button id="language" data-i18n="switch" aria-label="Switch language / 切换语言">EN</button>
+<button id="theme" data-i18n="theme" aria-label="Switch theme / 切换配色">深色</button></div>
+</nav></header>
+<main id="story">
+<section class="shell opening" id="rod">
+ <div class="intro">
+  <span class="eyebrow"><span lang="zh-CN" class="zh">热鉴 · 一维热传导</span><span lang="en" class="en">Thermal PDE Audit · 1D heat flow</span></span>
+  <h1><span lang="zh-CN" class="zh">网格越密，</span><span lang="en" class="en">Does a finer grid</span><br><span lang="zh-CN" class="zh">结果就越准？</span><span lang="en" class="en">mean less error?</span></h1>
+  <p class="lede"><span lang="zh-CN" class="zh">一根 10 毫米长的棒，中央温升 100 K，两端保持零温升。热鉴把差分解和解析解画在一起，让你在跑量子线路仿真前，先检查网格和时间步是否合适。</span><span lang="en" class="en">A 10 mm rod starts 100 K hotter at its center, with zero rise at both ends. Compare finite differences to an exact solution before spending time on a quantum circuit simulation.</span></p>
+  <div class="actions"><button class="cta primary" id="challenge"><span lang="zh-CN" class="zh">试试加密到 64 点</span><span lang="en" class="en">Try 64 points</span> ↓</button><a href="#trace"><span lang="zh-CN" class="zh">查 CPU 与 GPU 的差异</span><span lang="en" class="en">Check device differences</span></a></div>
+  <p class="subtle"><span lang="zh-CN" class="zh">浏览器本地计算。可下载输入和每个点的温度，用 Python 复算。</span><span lang="en" class="en">Runs in your browser. Export the inputs and the full temperature profile for Python.</span></p>
+ </div>
+ <figure class="cross labplot" id="plot">
+  <div class="plotbar"><strong id="what"></strong><div><button id="fieldMode"><span lang="zh-CN" class="zh">温升</span><span lang="en" class="en">Field</span></button><button id="errorMode"><span lang="zh-CN" class="zh">误差</span><span lang="en" class="en">Error</span></button></div></div>
+  <div class="profile"><svg id="chart" role="img" aria-labelledby="what plotdesc" viewBox="0 0 518 273"></svg>
+   <span id="plotdesc" hidden></span>
+  </div>
+  <div class="key" id="key"></div>
+  <div class="readouts">
+   <div><span><span lang="zh-CN" class="zh">稳定比 r</span><span lang="en" class="en">Ratio r</span></span><output id="ratio"></output></div>
+   <div><span><span lang="zh-CN" class="zh">相对 L₂ 误差</span><span lang="en" class="en">Relative L₂</span></span><output id="rel"></output></div>
+   <div><span><span lang="zh-CN" class="zh">最大绝对误差</span><span lang="en" class="en">Max. error</span></span><output id="maxval"></output></div>
+  </div>
+ </figure>
+</section>
+<section class="shell tuner" id="mesh">
+ <div class="picks">
+  <div class="group"><b><span lang="zh-CN" class="zh">算例</span><span lang="en" class="en">Case</span></b><div class="tabs"><button id="standard"><span lang="zh-CN" class="zh">标准 · 0.5 秒</span><span lang="en" class="en">Standard · 0.5 s</span></button><button id="minimal"><span lang="zh-CN" class="zh">短时 · 0.1 秒</span><span lang="en" class="en">Short · 0.1 s</span></button></div></div>
+  <label><span lang="zh-CN" class="zh">内部点数</span><span lang="en" class="en">Interior points</span> N<select id="points"><option>8</option><option>16</option><option selected>32</option><option>64</option><option>128</option></select></label>
+  <label><span lang="zh-CN" class="zh">时间步数</span><span lang="en" class="en">Time steps</span> M<input id="steps" type="number" value="200" min="1" max="2048" step="1" inputmode="numeric"></label>
+ </div>
+ <div class="status" id="status"><div role="status" aria-live="polite"><strong id="verdict"></strong><p id="why"></p></div><button class="cta" id="minimum"></button></div>
+ <div class="meta"><span id="constant"></span><button id="parameters" class="textlink"><span lang="zh-CN" class="zh">下载输入 JSON</span><span lang="en" class="en">Download JSON</span></button><button id="csv" class="textlink"><span lang="zh-CN" class="zh">下载温度 CSV</span><span lang="en" class="en">Download CSV</span></button></div>
+ <details class="formula"><summary><span lang="zh-CN" class="zh">怎么算出时间步下限？</span><span lang="en" class="en">Where does the step limit come from?</span></summary>
+  <div class="split"><p><span lang="zh-CN" class="zh">固定两端温升为零，初值为一阶正弦。空间间隔 Δx = L / (N + 1)，每一步为 Δt = t / M。显式差分要求 r = αΔt / Δx² ≤ 0.5。空间间隔减半，允许的时间步长就缩为四分之一。</span><span lang="en" class="en">The first sine mode starts at zero at both ends. Use Δx = L / (N + 1) and Δt = t / M. Explicit differences need r = αΔt / Δx² ≤ 0.5. Halving the spacing cuts the allowed time step to one quarter.</span></p><div><p id="derived"></p><p><span lang="zh-CN" class="zh">稳定只意味着这个格式能用。切到误差视图，再看它离解析解有多远。</span><span lang="en" class="en">Stability tells you the scheme can run. Switch to Error to measure how closely it follows the exact solution.</span></p></div></div>
+ </details>
+</section>
+<section class="device"><div class="shell breath" id="trace">
+ <div class="split">
+  <div><span class="eyebrow"><span lang="zh-CN" class="zh">公开实验记录 · 短时算例</span><span lang="en" class="en">Archived run · Short case</span></span>
+  <h2><span lang="zh-CN" class="zh">换一台设备，</span><span lang="en" class="en">Same circuit,</span><br><span lang="zh-CN" class="zh">温度差多少？</span><span lang="en" class="en">different device.</span></h2>
+  <p class="lede"><span lang="zh-CN" class="zh">同一套 UnitaryLab 量子线路，在 CPU 和壁仞 GPU 上各跑一次。32 个内部点中，两个后端相差最多约 0.000113 K。两者很接近，各自离解析解还有多远？</span><span lang="en" class="en">One UnitaryLab quantum circuit was simulated on a CPU and a Biren GPU. Across 32 interior points, their largest difference was about 0.000113 K. How close did they come to the exact answer?</span></p>
+  <p><span lang="zh-CN" class="zh">移动取样点，比较三列温升。这里使用仓库保存的设备记录，固定为 0.1 秒、32 点、50 步。上方的改动只影响本机算例。</span><span lang="en" class="en">Move the probe to compare the three temperature rises. The saved run stays fixed at 0.1 s, 32 points and 50 steps as you edit the model above.</span></p>
+  <div class="actions"><a href="data/trace.csv" download><span lang="zh-CN" class="zh">下载全表</span><span lang="en" class="en">Full CSV</span> ↓</a><a href="https://github.com/yuxuan6426/thermal-pde-audit/blob/main/results/skill_entry_gpu_validation/report.md"><span lang="zh-CN" class="zh">原始实验报告</span><span lang="en" class="en">Original report</span> ↗</a></div></div>
+  <div class="instrument"><div class="line"><label for="probe"><strong id="pointNo"></strong></label><output id="xread"></output></div>
+   <div class="rowgraph" id="bars"></div>
+   <input type="range" id="probe" min="1" max="32" value="15">
+   <p class="subtle"><span lang="zh-CN" class="zh">每根竖线表示一个点的 CPU 与 GPU 温升差绝对值。</span><span lang="en" class="en">Each bar shows the absolute difference between the two devices at one point.</span></p>
+   <dl id="traceData"></dl>
+   <div class="line"><b><span lang="zh-CN" class="zh">设备温升差</span><span lang="en" class="en">Device gap</span></b><output class="delta" id="gap"></output></div>
+   <p id="distance"></p>
+   <button id="peak" class="textlink"><span lang="zh-CN" class="zh">定位最大差值</span><span lang="en" class="en">Jump to the largest difference</span> ↑</button>
+  </div>
+ </div>
+</div></section>
+<section class="shell breath" id="usecase">
+ <div class="end-title"><div><span class="eyebrow"><span lang="zh-CN" class="zh">本地复算</span><span lang="en" class="en">On your machine</span></span><h2><span lang="zh-CN" class="zh">把这组参数带回去</span><span lang="en" class="en">Rerun your own case</span></h2></div>
+ <p><span lang="zh-CN" class="zh">在仓库根目录使用独立的 Python 3.10+ 环境。只做经典对照就能得到残差，普通笔记本即可运行。</span><span lang="en" class="en">From the repository root, use an isolated Python 3.10+ environment. The classical check computes residuals on a laptop.</span></p></div>
+ <ol class="recipe">
+ <li><div><h3><span lang="zh-CN" class="zh">保存输入</span><span lang="en" class="en">Save your input</span></h3><p><span lang="zh-CN" class="zh">下载上面的 JSON，放到仓库根目录。也可以直接跑 examples 目录里的两个算例。</span><span lang="en" class="en">Place the downloaded JSON in the project root or start with either file from examples.</span></p></div>
+ <div class="recipeActions"><button class="textlink" id="again"><span lang="zh-CN" class="zh">下载当前输入</span><span lang="en" class="en">Current input</span> ↓</button><a href="examples/minimal_heat.json" download><span lang="zh-CN" class="zh">短时原始输入</span><span lang="en" class="en">Short example</span> ↓</a></div></li>
+ <li><div><h3><span lang="zh-CN" class="zh">运行经典基线</span><span lang="en" class="en">Run the baseline</span></h3><p id="cmdhint"></p></div><div><code>python -m pip install -e .</code><code id="runline"></code><button id="copyrun" class="textlink"><span lang="zh-CN" class="zh">复制复算命令</span><span lang="en" class="en">Copy baseline command</span></button></div></li>
+ <li><div><h3><span lang="zh-CN" class="zh">核对误差</span><span lang="en" class="en">Check the result</span></h3><p><span lang="zh-CN" class="zh">在输出里查找 classical_vs_analytic。看相对 L₂ 误差，再核对最大绝对误差，单位是 K。</span><span lang="en" class="en">Find classical_vs_analytic in the output. Check the relative L₂ error and the maximum absolute error in kelvin.</span></p></div>
+ <div><output id="expected"></output><button class="textlink" data-prompt="stability"><span lang="zh-CN" class="zh">复制网格分析任务给 AI 助手</span><span lang="en" class="en">Copy a grid analysis task for an assistant</span> ↗</button></div></li>
+ </ol>
+</section>
+
+<section id="find" class="lab shell">
+<div class="end-title">
+<div><span class="eyebrow"><span lang="zh-CN" class="zh">带走这个例子</span><span lang="en" class="en">Take it with you</span></span>
+<h2 id="heading"></h2></div><p id="introSearch"></p>
+</div>
+<div class="workspace">
+ <div class="sources">
+  <div class="line"><label for="lookup"><span lang="zh-CN" class="zh">查找任务</span><span lang="en" class="en">Find a task</span></label><output id="hits" aria-live="polite"></output></div>
+  <input id="lookup" type="search" autocomplete="off" spellcheck="false">
+  <div id="items"></div>
+ </div>
+ <div class="details">
+  <div id="selection" aria-live="polite"></div>
+  <div class="methods" id="methods"></div>
+  <p id="note"></p>
+  <div class="actions"><a id="visit"></a><button class="cta primary" id="prompt-copy"><span lang="zh-CN" class="zh">复制给 AI 助手</span><span lang="en" class="en">Copy for an assistant</span></button></div>
+  <details id="instructions"><summary><span lang="zh-CN" class="zh">查看提示词和本地命令</span><span lang="en" class="en">See the prompt and local command</span></summary>
+    <p id="prompt"></p>
+    <div class="line"><strong id="runtime"></strong><button id="copy"><span lang="zh-CN" class="zh">复制命令</span><span lang="en" class="en">Copy command</span></button></div>
+    <code id="example"></code>
+  </details>
+  <span id="confirmation" role="status"></span>
+ </div>
+</div>
+</section>
+<section class="references shell" id="use">
+  <div><h3 id="source-title"></h3><p id="source"></p><p id="limits"></p></div>
+  <div><h3><span lang="zh-CN" class="zh">继续使用</span><span lang="en" class="en">Explore further</span></h3><a id="docs"></a><a id="maintain"></a>
+  <details><summary><span lang="zh-CN" class="zh">机器可读文件</span><span lang="en" class="en">Machine-readable files</span></summary><div id="assets"></div></details></div>
+</section>
+</main>
+<footer class="shell"><span id="rights"></span><a href="#top"><span lang="zh-CN" class="zh">回到顶部</span><span lang="en" class="en">Back to top</span> ↑</a></footer>
+<div id="notice" role="status" hidden></div>
+<noscript><p>互动示例需要 JavaScript。<a href="https://github.com/yuxuan6426/thermal-pde-audit">README</a></p></noscript>
+</body></html>
