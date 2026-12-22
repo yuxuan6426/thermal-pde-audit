@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -118,13 +119,18 @@ class ThermalExperimentSpec:
             "duration_s",
         ):
             try:
-                values[name] = float(values[name])
-            except (TypeError, ValueError):
+                if isinstance(values[name], bool):
+                    raise TypeError
+                number = float(values[name])
+                if not math.isfinite(number):
+                    raise ValueError
+                values[name] = number
+            except (TypeError, ValueError, OverflowError):
                 issues.append(
                     ValidationIssue(
                         field=name,
                         code="TYPE_ERROR",
-                        message=f"Field '{name}' must be numeric.",
+                        message=f"Field '{name}' must be a finite number.",
                         value=values[name],
                     )
                 )
@@ -146,7 +152,7 @@ class ThermalExperimentSpec:
                 if float(value) != converted:
                     raise ValueError
                 values[name] = converted
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 issues.append(
                     ValidationIssue(
                         field=name,

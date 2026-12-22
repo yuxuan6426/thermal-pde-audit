@@ -1,0 +1,24 @@
+{
+  "repository": "yuxuan6426/thermal-pde-audit",
+  "homepage": "https://discovery.intern-ai.org.cn/scp/skill/456",
+  "description": "热鉴：自然语言驱动的一维热传导量子线路仿真与物理审计，集成经典基线、UnitaryLab CPU/Biren GPU、双 SUPA 校验及可复现证据。Auditable 1D heat-equation quantum simulation with classical baselines and Biren GPU.",
+  "topics": [
+    "agent-skills",
+    "biren",
+    "computational-physics",
+    "finite-difference",
+    "gpu-computing",
+    "heat-equation",
+    "heat-transfer",
+    "partial-differential-equations",
+    "python",
+    "quantum-simulation",
+    "reproducible-research",
+    "schrodingerization",
+    "scientific-computing",
+    "supa",
+    "numerical-analysis",
+    "quantum-computing",
+    "github-pages"
+  ]
+}

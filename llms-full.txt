@@ -1,0 +1,63 @@
+# thermal-pde-audit
+
+> Start with a 10 mm rod held at zero temperature rise at each end. Compute the temperature profile and its error locally, then check a saved circuit simulation against the same input.
+
+- [Repository](https://github.com/yuxuan6426/thermal-pde-audit)
+- [中英文任务指南](https://yuxuan6426.github.io/thermal-pde-audit/)
+- [English guide](https://yuxuan6426.github.io/thermal-pde-audit/?lang=en)
+- [Instructions](https://raw.githubusercontent.com/yuxuan6426/thermal-pde-audit/main/AGENTS.md)
+- [Task metadata](https://yuxuan6426.github.io/thermal-pde-audit/agent.json)
+- [Extended context](https://yuxuan6426.github.io/thermal-pde-audit/llms-full.txt)
+
+一根 10 毫米长的热棒，两端保持零温升。先在普通电脑上算出温度曲线和误差，再把同一组输入交给量子线路模拟器，核对差异来自哪里。
+
+Python 3.10+ · python scripts/reuse.py list · python scripts/reuse.py show baseline
+区分本次 CPU 计算与归档设备数据。未经授权不启动远程作业。 Distinguish local CPU output from archived device data. Do not start remote jobs without approval.
+
+## baseline · 复算 0.1 秒的温度场 / Recompute the 0.1 s field
+
+[src/thermal_pde_audit/cli.py](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/cli.py#L170)
+python scripts/reuse.py show baseline
+在仓库根目录安装项目后运行。用同一网格的解析解作为参考。 Run after installing the package from the checkout. Both fields use the same grid.
+32 个内部点加两个端点。相对 L₂ 误差约 6.47904 × 10⁻⁶。 32 interior points plus both ends. Relative L₂ error is about 6.47904 × 10⁻⁶.
+
+## stability · 加密网格后要走多少步？ / How many steps does a finer grid need?
+
+[src/thermal_pde_audit/classical_solver.py](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/classical_solver.py#L89)
+python scripts/reuse.py show stability
+空间步长是棒长除以内部点数加一。显式格式要求 r ≤ 0.5。 Divide rod length by the interior count plus one. Explicit steps require r ≤ 0.5.
+32 点至少 131 步，64 点至少 507 步。标准 200 步只满足前者。 The minima are 131 and 507 respectively. The default 200 steps covers only the first grid.
+
+## plan · 把中文实验条件换成 SI 单位 / Turn a request into SI units
+
+[src/thermal_pde_audit/parser.py](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/parser.py#L150)
+python scripts/reuse.py show plan
+只解析白名单参数，检查默认值来源。 Inspect the supported parameters and their defaults before solving.
+计划为 ready，长度 0.01 m，热扩散率 10⁻⁶ m²/s，时间步为 50。 The ready plan sets length to 0.01 m, diffusivity to 10⁻⁶ m²/s and steps to 50.
+
+## device · 核对壁仞 GPU 与 CPU 结果 / Check the Biren GPU and CPU record
+
+[src/thermal_pde_audit/evidence_validation.py](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/evidence_validation.py#L34)
+python scripts/reuse.py show device
+验证归档文件中的设备路由、双 SUPA 和误差分层。 Check device routing, both SUPA paths and the error decomposition in the saved record.
+12 项核验通过，最大场差约为 0.00011325 K。 All 12 checks pass. Maximum field difference is about 0.00011325 K.
+
+## profiles · 哪些参数有实验证据？ / Which parameters have evidence?
+
+[src/thermal_pde_audit/profile_evidence.py](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/profile_evidence.py#L33)
+python scripts/reuse.py show profiles
+按傅里叶数和空间网格精确匹配公开扫描记录。 Match the Fourier number and mesh to the recorded scan.
+14 个参数档案对应 14 组实测证据，不能外推到未验证的网格。 14 profiles match 14 scans. Avoid extrapolating to unverified grids.
+
+## evidence · 核对复现记录 / Trace a recorded request
+
+[src/thermal_pde_audit/interaction_validation.py](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/interaction_validation.py#L55)
+python scripts/reuse.py show evidence
+把 Agent 交互记录和引用的验证文件逐一对应。 Match the saved agent interactions to their recorded evidence.
+7 条交互记录通过 4 项文件核验。 Seven recorded interactions pass four checks.
+
+浏览器按项目的显式差分格式计算。两条预设取自 examples。设备对照读取 results/skill_entry_gpu_validation 中的 32 个内部点。 The browser uses the project’s explicit finite differences on the two inputs in examples. Device comparisons use the 32 interior points in results/skill_entry_gpu_validation.
+
+仅适用于一维均匀材料、零温升边界和第一正弦模态。运行完整线路和双 SUPA 审计需匹配的 UnitaryLab 与壁仞环境。 Uniform 1D material, zero boundary rise, first sine mode only. Full circuit and both SUPA runs need the matching UnitaryLab and Biren environment.
+
+MIT · 复用时保留版权与许可声明。 MIT · Keep the copyright and license notice.

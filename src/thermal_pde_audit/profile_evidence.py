@@ -33,11 +33,21 @@ def _profile_key(row: dict[str, Any]) -> tuple[float, int]:
 def validate_quantum_profile_evidence(
     policy_path: Path = PROFILE_PATH,
     *,
-    project_root: Path = PROJECT_ROOT,
+    project_root: Path | None = None,
 ) -> dict[str, Any]:
     """Validate exact profiles, scan settings, and confirmed passing streaks."""
 
     policy_path = Path(policy_path)
+    if project_root is None:
+        # Wheels contain the policy but no saved scans. In a full checkout
+        # resolve its data at the working directory, including after pip install.
+        here = Path.cwd()
+        if (here / "pyproject.toml").is_file() and (
+            here / "src/thermal_pde_audit/validated_profiles.json"
+        ).is_file():
+            project_root = here
+        else:
+            project_root = PROJECT_ROOT
     project_root = Path(project_root).resolve()
     checks: list[dict[str, Any]] = []
     try:

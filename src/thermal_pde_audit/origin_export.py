@@ -498,7 +498,7 @@ def export_origin_data(
             if row[0] == "working_region_grid"
         ],
     )
-    metadata_rows = [
+    metadata_rows: list[list[Any]] = [
         ["result_status", result["status"], "", result_path.as_posix()],
         ["audit_passed", 1, "boolean", audit_path.as_posix()],
         ["task", result["task"], "", result_path.as_posix()],

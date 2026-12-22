@@ -1,14 +1,48 @@
-<p align="center">
-  <strong>简体中文</strong> · <a href="README.en.md">English</a>
-</p>
-
 # 热鉴 · Thermal PDE Audit
+
+[English](README.en.md) · [产品与用法](https://yuxuan6426.github.io/thermal-pde-audit/) · [检索与复用](docs/agent.md) · [Agent](AGENTS.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/reuse/cover-zh-dark.svg">
+  <img src="docs/reuse/cover-zh-light.svg" width="100%" alt="一维热传导 · 解析解与数值误差 · r = 0.3267    N = 32    M = 200">
+</picture>
+
+## 用一根热棒校验仿真
+
+一根 10 毫米长的热棒，两端保持零温升。先在普通电脑上算出温度曲线和误差，再把同一组输入交给量子线路模拟器，核对差异来自哪里。
+
+### 无需 GPU，先复算一个数
+
+在独立的 Python 3.10+ 环境里安装项目。`baseline` 只执行解析解与显式差分，保留输入中的设备字段，`quantum_executed` 为 `false`。
+
+```sh
+python -m pip install -e .
+python -m thermal_pde_audit.cli baseline --input examples/minimal_heat.json
+```
+
+查看 `classical_vs_analytic.relative_l2_error`，约为 `6.47904e-6`。在[交互热棒](https://yuxuan6426.github.io/thermal-pde-audit/#rod)中选短时算例，下载输入 JSON，把上面的输入路径换成下载的文件名即可复核。
+
+## 交给 AI 助手
+
+> 使用 https://github.com/yuxuan6426/thermal-pde-audit 的本地副本。先读 AGENTS.md，保留已有改动。在仓库根目录运行 `python scripts/reuse.py show baseline`。用 baseline 复核短时算例，返回边界、内部点数和相对 L₂ 误差。附上命令、源文件和行号，标明未核实项。区分本次 CPU 计算与归档设备数据。未经授权不启动远程作业。
+
+本地检索仅需 Python 3.10+，无需联网。
+
+```sh
+python scripts/reuse.py list
+python scripts/reuse.py show baseline
+python -m thermal_pde_audit.cli baseline --input examples/minimal_heat.json
+```
+
+32 个内部点加两个端点。相对 L₂ 误差约 6.47904 × 10⁻⁶。 [查看源文件](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/cli.py#L170)
+
+[agent.json](agent.json) · [llms.txt](llms.txt) · [llms-full.txt](llms-full.txt) · [任务与验证](docs/agent.md)
 
 [项目主页（书生·端砚）](https://discovery.intern-ai.org.cn/scp/skill/456)
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![CPU Validation](https://img.shields.io/badge/tests-55%20passed-brightgreen.svg)](.github/workflows/cpu-validation.yml)
+[![CPU Validation](https://github.com/yuxuan6426/thermal-pde-audit/actions/workflows/cpu-validation.yml/badge.svg)](https://github.com/yuxuan6426/thermal-pde-audit/actions/workflows/cpu-validation.yml)
 
 <p align="center">
   <img src="showcase-images/01-thermal-pde-audit-overview.png" alt="Thermal PDE Audit: auditable quantum simulation for heat conduction" width="100%">
@@ -156,7 +190,7 @@ bash skills/thermal-pde-audit/scripts/run-text-demo.sh
 - 14 组可由证据反查的精确量子参数档案；
 - 7 组覆盖标准运行、材料对比、CPU/GPU 对照、参数治理、双 SUPA 和自然语言
   闭环的 Agent/Skill 交互记录；
-- 55 项自动化测试及 GitHub Actions；
+- 通过 GitHub Actions 执行自动化测试与证据核验。
 - 12 张 Origin-ready CSV 表、222 行绘图数据和一份已复核 Excel 工作簿。
 
 <p align="center">

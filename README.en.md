@@ -1,14 +1,48 @@
-<p align="center">
-  <a href="README.md">简体中文</a> · <strong>English</strong>
-</p>
-
 # Thermal PDE Audit
+
+[简体中文](README.md) · [Product tour](https://yuxuan6426.github.io/thermal-pde-audit/?lang=en) · [Source lookup](docs/agent.en.md) · [Agent](AGENTS.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/reuse/cover-en-dark.svg">
+  <img src="docs/reuse/cover-en-light.svg" width="100%" alt="Heat equation · Error against an exact solution · r = 0.3267    N = 32    M = 200">
+</picture>
+
+## Check a simulation against a cooling rod
+
+Start with a 10 mm rod held at zero temperature rise at each end. Compute the temperature profile and its error locally, then check a saved circuit simulation against the same input.
+
+### Reproduce one number without a GPU
+
+Install in a separate Python 3.10+ environment. The `baseline` command keeps the input device field for traceability and runs only the analytical and finite-difference solvers. `quantum_executed` stays `false`.
+
+```sh
+python -m pip install -e .
+python -m thermal_pde_audit.cli baseline --input examples/minimal_heat.json
+```
+
+Expect about `6.47904e-6` at `classical_vs_analytic.relative_l2_error`. Choose the short run in the [interactive rod](https://yuxuan6426.github.io/thermal-pde-audit/?lang=en#rod), download the input JSON and substitute its file name above.
+
+## Ask an agent
+
+> Use a checkout of https://github.com/yuxuan6426/thermal-pde-audit. Read AGENTS.md, preserve local changes and run `python scripts/reuse.py show baseline` at the root. Check the short baseline. Report the boundaries, interior point count and relative L₂ error. Cite the command and source lines. Identify anything unverified. Distinguish local CPU output from archived device data. Do not start remote jobs without approval.
+
+Local lookup requires Python 3.10+ and works offline.
+
+```sh
+python scripts/reuse.py list
+python scripts/reuse.py show baseline
+python -m thermal_pde_audit.cli baseline --input examples/minimal_heat.json
+```
+
+32 interior points plus both ends. Relative L₂ error is about 6.47904 × 10⁻⁶. [Inspect source](https://github.com/yuxuan6426/thermal-pde-audit/blob/main/src/thermal_pde_audit/cli.py#L170)
+
+[agent.json](agent.json) · [llms.txt](llms.txt) · [llms-full.txt](llms-full.txt) · [Tasks and checks](docs/agent.en.md)
 
 [Project homepage (Intern InkStone)](https://discovery.intern-ai.org.cn/scp/skill/456)
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![CPU Validation](https://img.shields.io/badge/tests-55%20passed-brightgreen.svg)](.github/workflows/cpu-validation.yml)
+[![CPU Validation](https://github.com/yuxuan6426/thermal-pde-audit/actions/workflows/cpu-validation.yml/badge.svg)](https://github.com/yuxuan6426/thermal-pde-audit/actions/workflows/cpu-validation.yml)
 
 <p align="center">
   <img src="showcase-images/01-thermal-pde-audit-overview.png" alt="Thermal PDE Audit: auditable quantum simulation for heat conduction" width="100%">
@@ -166,7 +200,7 @@ and 32 Trotter time slices, and provides:
 - 14 precise quantum-parameter profiles that can be traced back to evidence;
 - 7 Agent/Skill interaction records covering standard runs, material comparison, CPU/GPU comparison,
   parameter governance, dual SUPA, and natural-language closed loops;
-- 55 automated tests and GitHub Actions;
+- Automated CPU and evidence tests on GitHub Actions.
 - 12 Origin-ready CSV tables, 222 rows of plotting data, and one reviewed Excel workbook.
 
 <p align="center">

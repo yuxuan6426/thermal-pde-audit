@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from thermal_pde_audit import profile_evidence
 from thermal_pde_audit.profile_evidence import (
     validate_quantum_profile_evidence,
 )
@@ -15,6 +16,17 @@ def test_current_quantum_profiles_match_saved_scan_evidence() -> None:
     assert result["passed"] is True
     assert result["profile_count"] == 14
     assert result["evidence_case_count"] == 14
+
+
+def test_installed_package_uses_current_checkout_but_respects_explicit_root(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(profile_evidence, "PROJECT_ROOT", tmp_path)
+    monkeypatch.chdir(ROOT)
+    assert validate_quantum_profile_evidence()["passed"] is True
+    assert validate_quantum_profile_evidence(project_root=tmp_path)["passed"] is False
+    monkeypatch.chdir(tmp_path)
+    assert validate_quantum_profile_evidence()["passed"] is False
 
 
 def test_profile_without_matching_evidence_is_rejected(tmp_path: Path) -> None:

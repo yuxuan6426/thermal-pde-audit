@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shlex
 import sys
 from pathlib import Path
@@ -11,12 +12,18 @@ from typing import Any
 
 from .benchmark import run_experiment
 from .capability import capability_summary
+from .classical_solver import (
+    FiniteDifferenceStabilityError,
+    solve_analytic,
+    solve_classical,
+)
 from .evidence_validation import validate_result_bundle
 from .interaction_validation import validate_interaction_records
 from .parser import parse_natural_language, plan_natural_language
+from .physics_audit import error_metrics
 from .profile_evidence import validate_quantum_profile_evidence
 from .quantum_policy import QuantumProfileError, recommend_quantum_profile
-from .schema import ThermalExperimentSpec, ThermalSpecValidationError
+from .schema import ThermalExperimentSpec, ThermalSpecValidationError, ValidationIssue
 
 
 def _print_json(value: Any) -> None:
@@ -24,7 +31,25 @@ def _print_json(value: Any) -> None:
 
 
 def _load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8-sig")
+
+    def finite(value: str) -> float:
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError("Non-finite numbers are not supported.")
+        return number
+
+    try:
+        raw = json.loads(text, parse_float=finite, parse_constant=finite)
+    except json.JSONDecodeError:
+        raise
+    except ValueError as exc:
+        raise json.JSONDecodeError(str(exc), text, 0) from exc
+    if not isinstance(raw, dict):
+        raise ThermalSpecValidationError(
+            [ValidationIssue("$", "TYPE_ERROR", "Expected a JSON object.", type(raw).__name__)]
+        )
+    return raw
 
 
 def _add_execution_arguments(
@@ -61,6 +86,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="return a whitelisted execution plan or clarification questions",
     )
     plan_command.add_argument("--text", required=True)
+
+    baseline = subcommands.add_parser(
+        "baseline",
+        help="compare analytic and finite-difference fields on CPU only",
+    )
+    baseline.add_argument("--input", type=Path, required=True)
 
     run_command = subcommands.add_parser(
         "run",
@@ -135,6 +166,24 @@ def main(argv: list[str] | None = None) -> int:
             return 2 if plan["status"] == "rejected" else 0
         if args.command == "capabilities":
             _print_json(capability_summary())
+            return 0
+        if args.command == "baseline":
+            spec = ThermalExperimentSpec.from_dict(_load_json(args.input))
+            classical = solve_classical(spec)
+            analytic = solve_analytic(spec)
+            _print_json(
+                {
+                    "status": "success",
+                    "execution": "classical_cpu_only",
+                    "quantum_executed": False,
+                    "input": spec.to_dict(),
+                    "analytic": analytic,
+                    "classical": classical,
+                    "classical_vs_analytic": error_metrics(
+                        classical["state_or_field_k"], analytic["state_or_field_k"]
+                    ),
+                }
+            )
             return 0
         if args.command == "recommend":
             spec = ThermalExperimentSpec.from_dict(_load_json(args.input))
@@ -281,13 +330,13 @@ def main(argv: list[str] | None = None) -> int:
                 }
             )
             return 0 if result["status"] == "success" else 1
-    except ThermalSpecValidationError as exc:
+    except (ThermalSpecValidationError, FiniteDifferenceStabilityError) as exc:
         _print_json(exc.to_dict())
         return 2
     except QuantumProfileError as exc:
         _print_json(exc.to_dict())
         return 2
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         _print_json(
             {
                 "status": "failed",
